@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Habit Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Custom Checkbox Styling */
+        .habit-checkbox {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #cbd5e1;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .habit-checkbox:checked {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+        .habit-checkbox:checked::after {
+            content: '✔';
+            color: white;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="ph-fill ph-chart-bar text-blue-600 text-2xl mr-2"></i>
+                    <h1 class="text-xl font-bold tracking-tight text-gray-900">Life Dashboard</h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="resetData()" class="text-sm text-red-500 hover:text-red-700 font-medium">Reset Data</button>
+                    <div class="text-sm text-gray-500" id="currentDate"></div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="mb-8">
+            <h2 class="text-3xl font-bold text-gray-900">Weekly Habits</h2>
+            <p class="mt-1 text-sm text-gray-500">Track your consistency and reach your goals.</p>
+        </div>
+
+        <div class="bg-white shadow rounded-lg overflow-hidden mb-8 border border-gray-200">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead class="bg-gray-100 border-b border-gray-200">
+                        <tr>
+                            <th class="p-4 font-semibold text-gray-600 w-1/4 min-w-[200px]">Daily Habits</th>
+                            <th class="p-4 font-semibold text-gray-600 text-center w-20">Goal</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Mon</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Tue</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Wed</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Thu</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Fri</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Sat</th>
+                            <th class="p-4 text-center text-sm font-medium text-gray-500">Sun</th>
+                            <th class="p-4 font-semibold text-gray-600 text-center w-20">Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="habitTableBody" class="divide-y divide-gray-100">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Completion Rate (Line)</h3>
+                    <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded-full">Weekly</span>
+                </div>
+                <div class="h-64">
+                    <canvas id="lineChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-lg shadow border border-gray-200">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Habit Strength (Bar)</h3>
+                    <span class="px-2 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full">Top Habits</span>
+                </div>
+                <div class="h-64">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // 1. Initial Data (Based on the video)
+        const defaultHabits = [
+            { id: 1, name: "Wake up at 6AM ⏰", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 2, name: "No Snoozing 🚫", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 3, name: "Drink 3L Water 💧", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 4, name: "Gym Workout 🏋️", goal: 20, completed: [false, false, false, false, false, false, false] },
+            { id: 5, name: "Stretching 🧘", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 6, name: "Read 10 Pages 📚", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 7, name: "Meditation 🧘‍♂️", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 8, name: "Study 1 Hour 🧠", goal: 25, completed: [false, false, false, false, false, false, false] },
+            { id: 9, name: "Skincare Routine ✨", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 10, name: "Limit Social Media 📵", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 11, name: "No Alcohol 🍺", goal: 30, completed: [false, false, false, false, false, false, false] },
+            { id: 12, name: "Track Expenses 💸", goal: 30, completed: [false, false, false, false, false, false, false] }
+        ];
+
+        // Load from LocalStorage or use Default
+        let habits = JSON.parse(localStorage.getItem('myHabits')) || defaultHabits;
+
+        // Display Date
+        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', dateOptions);
+
+        // Global Charts
+        let myLineChart;
+        let myBarChart;
+
+        // 2. Render Functions
+        function renderTable() {
+            const tbody = document.getElementById('habitTableBody');
+            tbody.innerHTML = '';
+
+            habits.forEach((habit, index) => {
+                const row = document.createElement('tr');
+                row.className = index % 2 === 0 ? 'bg-white hover:bg-gray-50' : 'bg-gray-50 hover:bg-gray-100';
+
+                // Name Column
+                const nameCell = `<td class="p-4 font-medium text-gray-900 border-r border-gray-100">${habit.name}</td>`;
+                
+                // Goal Column
+                const goalCell = `<td class="p-4 text-center text-gray-500 border-r border-gray-100">${habit.goal}</td>`;
+
+                // Checkboxes for Mon-Sun
+                let checkboxes = '';
+                habit.completed.forEach((isDone, dayIndex) => {
+                    checkboxes += `
+                        <td class="p-4 text-center border-r border-gray-100">
+                            <input type="checkbox" 
+                                class="habit-checkbox mx-auto" 
+                                ${isDone ? 'checked' : ''} 
+                                onchange="toggleHabit(${index}, ${dayIndex})">
+                        </td>`;
+                });
+
+                // Score Calculation (Simple percentage of the week)
+                const weeklyCount = habit.completed.filter(Boolean).length;
+                const percentage = Math.round((weeklyCount / 7) * 100);
+                let scoreColor = percentage > 80 ? 'text-green-600' : (percentage > 40 ? 'text-yellow-600' : 'text-gray-400');
+                
+                const scoreCell = `<td class="p-4 text-center font-bold ${scoreColor}">${percentage}%</td>`;
+
+                row.innerHTML = nameCell + goalCell + checkboxes + scoreCell;
+                tbody.appendChild(row);
+            });
+            
+            updateCharts();
+            saveData();
+        }
+
+        // 3. Logic Functions
+        function toggleHabit(habitIndex, dayIndex) {
+            habits[habitIndex].completed[dayIndex] = !habits[habitIndex].completed[dayIndex];
+            renderTable(); // Re-render to update scores and charts
+        }
+
+        function saveData() {
+            localStorage.setItem('myHabits', JSON.stringify(habits));
+        }
+
+        function resetData() {
+            if(confirm("Are you sure you want to clear all progress?")) {
+                localStorage.removeItem('myHabits');
+                location.reload();
+            }
+        }
+
+        // 4. Chart.js Setup
+        function initCharts() {
+            // Line Chart Setup
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            myLineChart = new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Total Habits Completed',
+                        data: [0,0,0,0,0,0,0],
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: habits.length }
+                    }
+                }
+            });
+
+            // Bar Chart Setup
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            myBarChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: habits.map(h => h.name.split(' ')[0]), // Short names
+                    datasets: [{
+                        label: 'Days Completed This Week',
+                        data: [],
+                        backgroundColor: '#10b981',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 7 }
+                    }
+                }
+            });
+        }
+
+        function updateCharts() {
+            // Calculate Daily Totals for Line Chart
+            const dailyTotals = [0, 0, 0, 0, 0, 0, 0];
+            habits.forEach(h => {
+                h.completed.forEach((done, dayIdx) => {
+                    if(done) dailyTotals[dayIdx]++;
+                });
+            });
+
+            // Calculate Habit Streaks for Bar Chart
+            const habitStreaks = habits.map(h => h.completed.filter(Boolean).length);
+
+            // Update Line Chart
+            if(myLineChart) {
+                myLineChart.data.datasets[0].data = dailyTotals;
+                myLineChart.update();
+            }
+
+            // Update Bar Chart
+            if(myBarChart) {
+                myBarChart.data.datasets[0].data = habitStreaks;
+                myBarChart.update();
+            }
+        }
+
+        // Initialize
+        initCharts();
+        renderTable();
+
+    </script>
+</body>
+</html>
